@@ -346,6 +346,21 @@ private fun LobbyContent(
             Spacer(Modifier.height(4.dp))
             detail.invited.forEach { player ->
                 PlayerChip(player = player) {
+                    if (detail.iAmHost) {
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable { viewModel.cancelInvite(player.userId) }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                text = "Cancel",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MiniChatTheme.extra.danger,
+                            )
+                        }
+                        Spacer(Modifier.width(6.dp))
+                    }
                     StatusPill(text = "INVITED", color = MiniChatTheme.extra.textSecondary)
                 }
             }

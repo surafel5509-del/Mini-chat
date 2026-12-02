@@ -135,6 +135,17 @@ class GameRepositoryImpl @Inject constructor(
         Unit
     }
 
+    override suspend fun cancelInvite(gameId: String, userId: String): AppResult<Unit> = safeCall {
+        client.postgrest.rpc(
+            function = "game_invite_cancel",
+            parameters = buildJsonObject {
+                put("p_game_id", gameId)
+                put("p_user_id", userId)
+            },
+        )
+        Unit
+    }
+
     override suspend fun respond(invitationId: String, accept: Boolean): AppResult<Unit> = safeCall {
         client.postgrest.rpc(
             function = "game_respond",
@@ -339,7 +350,7 @@ class GameRepositoryImpl @Inject constructor(
             "game_events",
             "game_chat_messages",
         )
-        tables.forEach { table ->
+        for (table in tables) {
             channel.postgresChangeFlow<PostgresAction.Update>(schema = "public") { this.table = table }
                 .catch { Log.w(TAG, "game realtime update failed", it) }
                 .onEach { trySend(Unit) }

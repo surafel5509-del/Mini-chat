@@ -227,6 +227,16 @@ class GameSessionViewModel @Inject constructor(
         }
     }
 
+    fun cancelInvite(userId: String) {
+        viewModelScope.launch {
+            when (val result = gameRepository.cancelInvite(gameId, userId)) {
+                is AppResult.Success -> Unit
+                is AppResult.Failure -> _uiState.update { it.copy(actionError = result.message) }
+            }
+            refresh()
+        }
+    }
+
     fun sendInvites() {
         val targets = _uiState.value.selectedInvitees.toList()
         if (targets.isEmpty()) return

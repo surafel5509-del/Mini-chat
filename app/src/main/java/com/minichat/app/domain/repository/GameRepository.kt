@@ -33,6 +33,9 @@ interface GameRepository {
 
     suspend fun invite(gameId: String, userIds: List<String>): AppResult<Unit>
 
+    /** Host withdraws a pending invite before the guest answers. */
+    suspend fun cancelInvite(gameId: String, userId: String): AppResult<Unit>
+
     /** Accept or decline an invitation; accepting lands the user in the exact game invited to. */
     suspend fun respond(invitationId: String, accept: Boolean): AppResult<Unit>
 
