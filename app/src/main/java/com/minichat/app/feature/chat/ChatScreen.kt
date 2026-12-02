@@ -80,6 +80,7 @@ fun ChatScreen(
     onOpenProfile: (String) -> Unit,
     onOpenCall: (String) -> Unit,
     onStartGroupCall: (String) -> Unit = {},
+    onOpenGames: (String) -> Unit = {},
     viewModel: ChatViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -351,6 +352,10 @@ fun ChatScreen(
             onStartCall = {
                 showGroupInfo = false
                 onStartGroupCall(viewModel.conversationId)
+            },
+            onOpenGames = {
+                showGroupInfo = false
+                onOpenGames(viewModel.conversationId)
             },
             onDismiss = { showGroupInfo = false },
         )

@@ -61,6 +61,8 @@ class LiveKitRoomManager @Inject constructor(
         val videoTrack: VideoTrack? = null,
         val microphoneEnabled: Boolean = true,
         val cameraEnabled: Boolean = false,
+        /** True while LiveKit reports this participant as actively speaking. */
+        val speaking: Boolean = false,
     ) {
         val hasVideo: Boolean get() = videoTrack != null
     }
@@ -236,15 +238,19 @@ class LiveKitRoomManager @Inject constructor(
 
     private fun snapshotPeers(activeRoom: Room): Map<String, RemotePeer> {
         val peers = mutableMapOf<String, RemotePeer>()
+        val previous = _state.value.peers
         activeRoom.remoteParticipants.values.forEach { participant ->
             val videoTrack = participant.getTrackPublication(Track.Source.CAMERA)?.track as? VideoTrack
             val micPublication = participant.getTrackPublication(Track.Source.MICROPHONE)
-            peers[keyOf(participant)] = RemotePeer(
-                identity = keyOf(participant),
+            val identity = keyOf(participant)
+            peers[identity] = RemotePeer(
+                identity = identity,
                 name = displayName(participant),
                 videoTrack = videoTrack,
                 microphoneEnabled = micPublication?.muted != true,
                 cameraEnabled = videoTrack != null,
+                // The periodic re-read must not flicker the speaking ring off between events.
+                speaking = previous[identity]?.speaking == true,
             )
         }
         return peers
@@ -292,6 +298,20 @@ class LiveKitRoomManager @Inject constructor(
                                 peers = snapshotPeers(activeRoom),
                             )
                         }
+
+                    is RoomEvent.ActiveSpeakersChanged -> {
+                        val speaking = event.speakers.mapNotNull { participant ->
+                            runCatching { keyOf(participant) }.getOrNull()
+                        }.toSet()
+                        _state.update { state ->
+                            state.copy(
+                                peers = state.peers.mapValues { (key, peer) ->
+                                    peer.copy(speaking = speaking.contains(key))
+                                },
+                                remoteEventTick = state.remoteEventTick + 1,
+                            )
+                        }
+                    }
 
                     is RoomEvent.Reconnecting ->
                         _state.update { it.copy(connection = Connection.Reconnecting) }

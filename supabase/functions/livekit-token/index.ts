@@ -6,7 +6,9 @@
 //   LIVEKIT_API_SECRET  <secret>
 //
 // The function never trusts the client: it re-checks that the authenticated user is a party to
-// the call and that the call is still live before issuing a token.
+// the call (or a member of the game session) and that the target room is still live before
+// issuing a token. Game voice rooms are namespaced as `game_<game_id>` so a game can never
+// end up inside a private call room or another game's room.
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -160,6 +162,31 @@ async function resolveGroupCall(callId: string, userId: string) {
   return { room: String(call.room_name), callType: String(call.call_type) };
 }
 
+/** Game arena voice: only members of that game session reach its isolated room. */
+async function resolveGameVoice(gameId: string, userId: string) {
+  const rows = await restGet(`game_sessions?id=eq.${gameId}&select=id,status,group_id`);
+  const game = rows[0];
+  if (!game) return { error: json({ error: "game_not_found" }, 404) };
+
+  const status = String(game.status);
+  if (["finished", "cancelled"].includes(status)) {
+    return { error: json({ error: "game_finished", status }, 409) };
+  }
+
+  const membership = await restGet(
+    `game_participants?game_id=eq.${gameId}&user_id=eq.${userId}&select=status,role`,
+  );
+  if (!membership.length) {
+    return { error: json({ error: "forbidden", reason: "not_in_game" }, 403) };
+  }
+  const memberStatus = String(membership[0].status);
+  if (["left", "declined"].includes(memberStatus)) {
+    return { error: json({ error: "forbidden", reason: "not_in_game" }, 403) };
+  }
+
+  return { room: `game_${gameId}`, callType: "voice" };
+}
+
 Deno.serve(async (request: Request): Promise<Response> => {
   if (request.method === "OPTIONS") {
     return new Response("ok", { headers: CORS_HEADERS });
@@ -200,16 +227,26 @@ Deno.serve(async (request: Request): Promise<Response> => {
     return json({ error: "unauthorized" }, 401);
   }
 
-  const isGroup = typeof body.group_call_id === "string";
-  const callId = isGroup ? (body.group_call_id as string) : (body.call_id as string | undefined);
+  const isGame = typeof body.game_id === "string";
+  const isGroup = !isGame && typeof body.group_call_id === "string";
+  const callId = isGame
+    ? (body.game_id as string)
+    : isGroup
+      ? (body.group_call_id as string)
+      : (body.call_id as string | undefined);
   if (!callId || !UUID_RE.test(callId)) {
     return json({ error: "invalid_call_id" }, 400);
   }
 
   try {
-    const resolved = isGroup
-      ? await resolveGroupCall(callId, userId)
-      : await resolveDirectCall(callId, userId);
+    let resolved;
+    if (isGame) {
+      resolved = await resolveGameVoice(callId, userId);
+    } else if (isGroup) {
+      resolved = await resolveGroupCall(callId, userId);
+    } else {
+      resolved = await resolveDirectCall(callId, userId);
+    }
 
     if ("error" in resolved && resolved.error) {
       return resolved.error;
@@ -224,7 +261,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       room,
       identity: userId,
       call_type: resolved.callType,
-      scope: isGroup ? "group" : "direct",
+      scope: isGame ? "game" : isGroup ? "group" : "direct",
       expires_in: TOKEN_TTL_SECONDS,
     });
   } catch (error) {

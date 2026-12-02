@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.ExitToApp
 import androidx.compose.material.icons.rounded.Palette
@@ -75,6 +76,7 @@ fun GroupInfoSheet(
     ) -> Unit,
     onLeaveGroup: () -> Unit,
     onStartCall: () -> Unit = {},
+    onOpenGames: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -189,6 +191,40 @@ fun GroupInfoSheet(
                     )
                     Text(
                         text = "Everyone here is preselected — add or remove people before you ring.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MiniChatTheme.extra.textSecondary,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MiniChatTheme.extra.surfaceMuted)
+                    .clickable {
+                        onOpenGames()
+                        onDismiss()
+                    }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.SportsEsports,
+                    contentDescription = null,
+                    tint = MiniChatColors.AmberSecondary,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Games",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = "Chess and Ludo arena — play, spectate and talk with this group.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MiniChatTheme.extra.textSecondary,
                     )

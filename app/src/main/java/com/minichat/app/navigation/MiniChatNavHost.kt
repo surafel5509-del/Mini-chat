@@ -28,6 +28,8 @@ import com.minichat.app.feature.call.CallHistoryScreen
 import com.minichat.app.feature.call.CallScreen
 import com.minichat.app.feature.call.group.GroupCallScreen
 import com.minichat.app.feature.call.group.GroupCallSetupScreen
+import com.minichat.app.feature.games.GameSessionScreen
+import com.minichat.app.feature.games.GamesScreen
 import com.minichat.app.feature.chat.ChatScreen
 import com.minichat.app.feature.chat.NewGroupScreen
 import com.minichat.app.feature.contacts.DiscoverScreen
@@ -255,7 +257,33 @@ fun MiniChatNavHost(
                 onStartGroupCall = { conversationId ->
                     navController.navigate(Routes.newGroupCall(conversationId))
                 },
+                onOpenGames = { conversationId ->
+                    navController.navigate(Routes.groupGames(conversationId))
+                },
             )
+        }
+
+        composable(
+            route = Routes.GROUP_GAMES,
+            arguments = listOf(navArgument("groupId") { type = NavType.StringType }),
+            enterTransition = { fadeIn(tween(180)) },
+            popExitTransition = { fadeOut(tween(180)) },
+        ) {
+            GamesScreen(
+                onBack = { navController.popBackStack() },
+                onOpenGame = { gameId ->
+                    navController.navigate(Routes.gameSession(gameId)) { launchSingleTop = true }
+                },
+            )
+        }
+
+        composable(
+            route = Routes.GAME_SESSION,
+            arguments = listOf(navArgument("gameId") { type = NavType.StringType }),
+            enterTransition = { fadeIn(tween(180)) },
+            popExitTransition = { fadeOut(tween(180)) },
+        ) {
+            GameSessionScreen(onBack = { navController.popBackStack() })
         }
 
         composable(

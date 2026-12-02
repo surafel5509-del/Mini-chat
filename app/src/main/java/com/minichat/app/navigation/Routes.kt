@@ -26,10 +26,16 @@ object Routes {
     const val GROUP_CALL = "group-call/{callId}"
     const val NEW_GROUP_CALL = "group-calls/new?groupId={groupId}"
     const val CALLS = "calls"
+    const val GROUP_GAMES = "group/{groupId}/games"
+    const val GAME_SESSION = "game/{gameId}"
 
     fun chat(conversationId: String): String = "chat/$conversationId"
 
     fun userProfile(userId: String): String = "profile/$userId"
+
+    fun groupGames(groupId: String): String = "group/$groupId/games"
+
+    fun gameSession(gameId: String): String = "game/$gameId"
 
     fun call(callId: String): String = "call/$callId"
 
