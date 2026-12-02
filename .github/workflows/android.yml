@@ -178,3 +178,14 @@ jobs:
           git commit -m "ci: build log [skip ci]" || echo "nothing to commit"
           git pull --rebase --autostash -q origin "${GITHUB_REF_NAME}" || true
           git push origin "HEAD:${GITHUB_REF_NAME}" || echo "push failed"
+
+      # The build step swallows Gradle's exit code so logs, artifacts and the release can be
+      # published even on failure. This last step puts the real result back on the run, so a red
+      # cross in Actions always means "no APK was produced".
+      - name: Enforce build result
+        if: always()
+        run: |
+          if ! grep -q 'gradle_exit=0' build-status.txt 2>/dev/null; then
+            echo "Gradle build failed - see ci-logs/build.log"
+            exit 1
+          fi
