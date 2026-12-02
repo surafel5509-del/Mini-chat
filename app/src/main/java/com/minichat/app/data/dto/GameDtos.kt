@@ -245,6 +245,7 @@ fun GameSessionDto.toDomain(): GameSession {
         result = result,
         winnerUserId = winnerUserId,
         currentTurnUserId = currentTurnUserId,
+        lastMoveAt = TimeFormat.parse(lastMoveAt),
         createdAt = TimeFormat.parse(createdAt),
         startedAt = TimeFormat.parse(startedAt),
         endedAt = TimeFormat.parse(endedAt),

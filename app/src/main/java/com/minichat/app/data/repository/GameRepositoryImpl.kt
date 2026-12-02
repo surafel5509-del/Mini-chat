@@ -24,6 +24,7 @@ import io.github.jan.supabase.realtime.PostgresAction
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.postgresChangeFlow
 import io.github.jan.supabase.realtime.realtime
+import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -352,8 +353,11 @@ class GameRepositoryImpl @Inject constructor(
                 .onEach { trySend(Unit) }
                 .launchIn(this)
         }
-        runCatching { channel.subscribe() }
-            .onFailure { Log.w(TAG, "could not subscribe to game channel", it) }
+        try {
+            channel.subscribe()
+        } catch (error: Throwable) {
+            Log.w(TAG, "could not subscribe to game channel", error)
+        }
         awaitClose {
             runCatching { client.realtime.removeChannel(channel) }
             Unit
@@ -370,7 +374,11 @@ class GameRepositoryImpl @Inject constructor(
             .catch { Log.w(TAG, "invite stream failed", it) }
             .onEach { trySend(Unit) }
             .launchIn(this)
-        runCatching { channel.subscribe() }
+        try {
+            channel.subscribe()
+        } catch (error: Throwable) {
+            Log.w(TAG, "could not subscribe to invite channel", error)
+        }
         awaitClose {
             runCatching { client.realtime.removeChannel(channel) }
             Unit

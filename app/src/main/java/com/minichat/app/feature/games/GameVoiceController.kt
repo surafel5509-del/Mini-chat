@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -99,6 +100,11 @@ class GameVoiceController @Inject constructor(
 
             is AppResult.Failure -> meta.update { it.copy(joining = false, error = result.message) }
         }
+    }
+
+    /** Used when the game screen is really gone (nav back / app closing the session). */
+    fun disconnectNow() {
+        appScope.launch { leave() }
     }
 
     suspend fun leave() {

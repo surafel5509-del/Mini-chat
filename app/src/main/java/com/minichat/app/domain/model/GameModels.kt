@@ -68,6 +68,7 @@ data class GameSession(
     val result: String? = null,
     val winnerUserId: String? = null,
     val currentTurnUserId: String? = null,
+    val lastMoveAt: Instant? = null,
     val createdAt: Instant? = null,
     val startedAt: Instant? = null,
     val endedAt: Instant? = null,

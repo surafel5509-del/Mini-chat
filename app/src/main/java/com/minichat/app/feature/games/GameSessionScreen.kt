@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -435,10 +436,27 @@ private fun ChessContent(
         kingSquareInCheck(gameState)
     }
 
+    // The server stores the remaining clock and the timestamp of the last move; the running side
+    // is interpolated locally so the display ticks without an RPC per second.
+    var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(session.isActive) {
+        if (!session.isActive) return@LaunchedEffect
+        while (true) {
+            nowMs = System.currentTimeMillis()
+            kotlinx.coroutines.delay(1_000)
+        }
+    }
+
     // Opponent on top, me at the bottom; spectators see white first.
     PlayerStrip(
         player = opponent ?: mePlayer,
-        clock = if (iAmWhite) gameState.clockFor(false) else gameState.clockFor(true),
+        clock = displayClock(
+            state = gameState,
+            white = !iAmWhite,
+            active = session.isActive,
+            lastMoveAt = session.lastMoveAt,
+            nowMs = nowMs,
+        ),
         turn = !myTurn && session.isActive,
         seatLabel = if (iAmWhite) "Black" else "White",
     )
@@ -456,7 +474,13 @@ private fun ChessContent(
 
     PlayerStrip(
         player = mePlayer ?: opponent,
-        clock = if (iAmWhite) gameState.clockFor(true) else gameState.clockFor(false),
+        clock = displayClock(
+            state = gameState,
+            white = iAmWhite,
+            active = session.isActive,
+            lastMoveAt = session.lastMoveAt,
+            nowMs = nowMs,
+        ),
         turn = myTurn && session.isActive,
         seatLabel = if (iAmWhite) "White" else "Black",
     )
@@ -1137,6 +1161,26 @@ private fun PromotionDialog(onPick: (String) -> Unit, onCancel: () -> Unit) {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/**
+ * Mirrors `game_tick`: only the side to move loses time, measured from the last move.
+ * Purely cosmetic — the server still decides the flag.
+ */
+private fun displayClock(
+    state: GameState,
+    white: Boolean,
+    active: Boolean,
+    lastMoveAt: Instant?,
+    nowMs: Long,
+): Double {
+    val stored = state.clockFor(white)
+    if (!active) return stored
+    val running = if (state.whiteToMove) white else !white
+    if (!running) return stored
+    val last = lastMoveAt?.toEpochMilli() ?: return stored
+    val elapsed = (nowMs - last).coerceAtLeast(0L) / 1000.0
+    return (stored - elapsed).coerceAtLeast(0.0)
+}
 
 private fun clockText(seconds: Double): String {
     val total = seconds.toInt().coerceAtLeast(0)

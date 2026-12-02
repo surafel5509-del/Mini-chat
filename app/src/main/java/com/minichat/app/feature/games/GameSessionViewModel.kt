@@ -389,6 +389,8 @@ class GameSessionViewModel @Inject constructor(
     override fun onCleared() {
         realtimeJob?.cancel()
         tickerJob?.cancel()
+        // The nav entry is gone: never keep a hot mic behind the user's back.
+        if (voice.state.value.inRoom) voice.disconnectNow()
         super.onCleared()
     }
 

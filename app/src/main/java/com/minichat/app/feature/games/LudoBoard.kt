@@ -144,7 +144,7 @@ fun LudoBoard(
                     val tapX = offset.x / cell
                     val tapY = offset.y / cell
                     var best: Pair<Int, Float>? = null
-                    tokenCentres.forEach { (color, _, centre) ->
+                    tokenCentres.forEach { (color, index, centre) ->
                         if (myColor != null && !color.equals(myColor, ignoreCase = true)) return@forEach
                         if (movableTokens.isNotEmpty() && !movableTokens.contains(index)) return@forEach
                         val distance = hypot(centre.first - tapY, centre.second - tapX)
@@ -226,7 +226,7 @@ fun LudoBoard(
         )
 
         // Tokens ----------------------------------------------------------------
-        tokenCentres.forEach { (color, _, centre) ->
+        tokenCentres.forEach { (color, index, centre) ->
             val centreOffset = Offset(centre.second * cell, centre.first * cell)
             val isMovable = interactive && movableTokens.contains(index) &&
                 myColor != null && color.equals(myColor, ignoreCase = true)

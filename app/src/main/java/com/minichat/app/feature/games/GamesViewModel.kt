@@ -10,6 +10,7 @@ import com.minichat.app.domain.model.GameStats
 import com.minichat.app.domain.model.GameStatus
 import com.minichat.app.domain.model.GameSummary
 import com.minichat.app.domain.model.GameType
+import com.minichat.app.domain.repository.AuthRepository
 import com.minichat.app.domain.repository.ChatRepository
 import com.minichat.app.domain.repository.GameRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -27,6 +28,7 @@ import javax.inject.Inject
 class GamesViewModel @Inject constructor(
     private val gameRepository: GameRepository,
     private val chatRepository: ChatRepository,
+    private val authRepository: AuthRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -136,7 +138,10 @@ class GamesViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = chatRepository.members(groupId)) {
                 is AppResult.Success -> {
-                    val members = result.data.map {
+                    val me = authRepository.currentUserId()
+                    val members = result.data
+                        .filter { it.userId != me }
+                        .map {
                         Member(
                             userId = it.userId,
                             displayName = it.displayName.ifBlank { it.username },
