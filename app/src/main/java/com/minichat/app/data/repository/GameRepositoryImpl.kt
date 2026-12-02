@@ -25,12 +25,14 @@ import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.postgresChangeFlow
 import io.github.jan.supabase.realtime.realtime
 import io.ktor.client.statement.bodyAsText
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
@@ -369,9 +371,12 @@ class GameRepositoryImpl @Inject constructor(
         } catch (error: Throwable) {
             Log.w(TAG, "could not subscribe to game channel", error)
         }
-        awaitClose {
-            runCatching { client.realtime.removeChannel(channel) }
-            Unit
+        try {
+            awaitClose { }
+        } finally {
+            withContext(NonCancellable) {
+                runCatching { client.realtime.removeChannel(channel) }
+            }
         }
     }
 
@@ -390,9 +395,12 @@ class GameRepositoryImpl @Inject constructor(
         } catch (error: Throwable) {
             Log.w(TAG, "could not subscribe to invite channel", error)
         }
-        awaitClose {
-            runCatching { client.realtime.removeChannel(channel) }
-            Unit
+        try {
+            awaitClose { }
+        } finally {
+            withContext(NonCancellable) {
+                runCatching { client.realtime.removeChannel(channel) }
+            }
         }
     }
 

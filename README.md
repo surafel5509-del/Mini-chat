@@ -23,6 +23,7 @@ lives in `design/theme`.
 | **Group appearance** | Per-group editor (background wallpaper, name colour, your own message bubble colour) with eight ready-made presets plus a live preview; the theme is stored on the conversation so every member sees the same thing. |
 | **Status notes** | Pin a note to your profile for 1 hour up to 7 days; the home screen shows an edit bar and friends see the note on your profile. Expired notes disappear on their own. |
 | **Group calls** | Multi-party **voice and video rooms** (up to 16 people) over LiveKit: pick people from a roster, name the room, then join a grid of live tiles with per-tile mute indicators, mute/speaker/camera/flip controls, host "end for all", leave, and a live roster that survives people joining late. Invites arrive as full-screen call notifications; everything is logged in **Calls → Group calls**. |
+| **Game arena** | Premium group gaming: **Chess** (full rules — check, checkmate, stalemate, castling, en passant, promotion, clocks, draw offers, resignation, rematch) and **Ludo** (2–4 players, dice, safe squares, capture, home lane, win detection), all validated server-side. Creator hosts a lobby, invites group members in realtime, everyone else spectates and queues FIFO for the next seat while winners keep theirs. Per-game chat, LiveKit voice room (`game_<id>`), spectator/queue panel, match history and personal record. |
 | **Calls** | One-to-one **voice and video calls** over LiveKit: outgoing ringing, incoming full-screen notification with Accept/Decline, mute, speaker, camera on/off, front/back switch, live duration timer, reconnect handling, call log with redial, and every call (caller, callee, type, status, duration, timestamp) stored in Supabase. |
 | **Push** | `FirebaseMessagingService` renders grouped notifications that deep-link into the conversation; device tokens are registered per user in `device_tokens`. Disabled safely when no Firebase project is configured. |
 | **Security** | Session tokens in `EncryptedSharedPreferences`, no secrets in the APK besides the Supabase *publishable* key, Postgres row level security on every table. |
@@ -108,6 +109,32 @@ Group appearance adds `conversations.wallpaper|bubble_color|accent_color` plus t
 `conversation_theme`, `update_conversation_theme` and `conversation_receipts` RPCs (see
 `supabase/migrations/20261108000001_group_themes.sql`). Status notes use the existing
 `notes` table with `set_my_note` / `delete_my_note`.
+
+### Game arena
+
+Every group profile has a **Games** entry. The arena is deliberately server-authoritative: the Android
+client never writes a `game_*` table and never decides a move, a result or a seat.
+
+* Tables: `game_sessions`, `game_participants`, `game_invitations`, `game_queue`, `game_moves`,
+  `game_events`, `game_chat_messages`, `game_match_results` — all with RLS **read-only** policies
+  (group members can read, only the SECURITY DEFINER RPCs can write).
+* RPCs: `game_create`, `game_invite`, `game_invite_cancel`, `game_respond`, `game_join`, `game_ready`,
+  `game_start`, `game_cancel`, `game_leave`, `game_rematch`, `game_chat_send`, `game_detail`,
+  `game_list`, `game_invitations_for_me`, `game_stats`, `game_tick`, plus the engines
+  `chess_move` / `chess_resign` / `chess_offer_draw` / `chess_respond_draw` and
+  `ludo_roll` / `ludo_move` / `ludo_pass`.
+* Chess state lives in `game_sessions.state` (`board`, `turn`, `castling`, `ep`, `clocks`, `last_move`,
+  `draw_offer`) and is only mutated by `chess_move`; Ludo keeps `seats`, `tokens` (steps: `-1` base,
+  `0..50` ring, `51..55` home lane, `56` home), `turn` and `dice`.
+* Rotation is atomic: when a match ends, the loser leaves the seat, the winner keeps it, the first
+  person in `game_queue` becomes the challenger and the next match starts in the same session
+  (`match_no + 1`).
+* Realtime: the six mutable game tables are in the `supabase_realtime` publication, so the app
+  refreshes on every change and resyncs via `game_detail` when it reconnects.
+* Group chat gets a system message when a game is created, starts and finishes.
+* Game voice rooms reuse the same `livekit-token` function: the body `{ "game_id": "<uuid>" }` returns
+  a token for room `game_<uuid>` after checking group membership and game access. No new secrets, no
+  second LiveKit backend.
 
 ### Calling setup (LiveKit)
 
